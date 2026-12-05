@@ -1,9 +1,11 @@
 
-from flask import Flask, request, Response
+from flask import Flask, request, send_from_directory
 from PIL import Image
 from io import BytesIO
 from urllib.parse import urlparse
 import requests
+import os
+import uuid
 
 app = Flask(__name__)
 
@@ -12,6 +14,10 @@ ALLOWED_HOSTS = {
     "media.discordapp.net",
     "images.unsplash.com"
 }
+
+FOLDER = "static/generated"
+os.makedirs(FOLDER, exist_ok=True)
+
 
 def download_image(url):
     parsed = urlparse(url)
@@ -72,21 +78,32 @@ def join():
         )
 
         result.paste(img1, (0, (height - img1.height) // 2))
-        result.paste(img2, (img1.width + divider, (height - img2.height) // 2))
-
-        output = BytesIO()
-        result.save(output, format="PNG")
-        output.seek(0)
-
-        return Response(
-            output.getvalue(),
-            mimetype="image/png"
+        result.paste(
+            img2,
+            (img1.width + divider, (height - img2.height) // 2)
         )
+
+        filename = str(uuid.uuid4()) + ".png"
+        filepath = os.path.join(FOLDER, filename)
+
+        result.save(filepath, format="PNG")
+
+        image_url = request.host_url.rstrip("/") + "/generated/" + filename
+
+        return image_url
 
     except Exception as error:
         return str(error), 400
 
 
+@app.route("/generated/<filename>")
+def generated(filename):
+    if not filename.endswith(".png") or "/" in filename or "\\" in filename:
+        return "Arquivo inválido", 400
+
+    return send_from_directory(FOLDER, filename)
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)
-      
+        
