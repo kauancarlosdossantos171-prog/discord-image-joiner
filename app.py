@@ -9,7 +9,8 @@ app = Flask(__name__)
 
 ALLOWED_HOSTS = {
     "cdn.discordapp.com",
-    "media.discordapp.net"
+    "media.discordapp.net",
+    "images.unsplash.com"
 }
 
 def download_image(url):
